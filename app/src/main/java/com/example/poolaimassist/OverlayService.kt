@@ -44,15 +44,20 @@ class OverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, buildNotification())
+        if (Build.VERSION.SDK_INT >= 34) {
+    startForeground(
+        NOTIFICATION_ID,
+        buildNotification(),
+        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+    )
+} else {
+    startForeground(NOTIFICATION_ID, buildNotification())
+        }
 
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, -1) ?: -1
         val resultData: Intent? = intent?.getParcelableExtra(EXTRA_RESULT_DATA)
 
-        if (resultCode == -1 || resultData == null) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        if (resultCode != android.app.Activity.RESULT_OK || resultData == null) {
 
         val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = projectionManager.getMediaProjection(resultCode, resultData)
